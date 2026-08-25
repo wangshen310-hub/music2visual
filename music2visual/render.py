@@ -13,6 +13,7 @@ import html
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from .models import Project, Shot
@@ -136,54 +137,68 @@ def render_video(
     render_fps = int(fps or project.timeline.fps)
     ass_path = output.with_suffix(".ass")
     _write_ass(project, ass_path)
-    cmd: list[str] = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
-    for shot in project.timeline.shots:
-        duration = max(1.0 / render_fps, shot.duration_frames / project.timeline.fps)
-        source = f"color=c=0x{_shot_color(shot)}:s={width}x{height}:r={render_fps}:d={duration:.6f}"
-        cmd.extend(["-f", "lavfi", "-i", source])
-    audio_index = len(project.timeline.shots)
-    audio_path = Path(project.audio_path)
-    if audio_path.exists():
-        cmd.extend(["-i", str(audio_path)])
-    else:
-        cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"])
-    concat_inputs = "".join(f"[{index}:v]" for index in range(audio_index))
-    escaped_ass = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-    filter_complex = (
-        f"{concat_inputs}concat=n={audio_index}:v=1:a=0[base];"
-        f"[base]subtitles='{escaped_ass}':force_style='FontName=DejaVu Sans,FontSize=28'[vout]"
-    )
-    cmd.extend(
-        [
-            "-filter_complex",
-            filter_complex,
-            "-map",
-            "[vout]",
-            "-map",
-            f"{audio_index}:a:0",
-            "-t",
-            f"{project.timeline.duration:.6f}",
-            "-r",
-            str(render_fps),
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-crf",
-            "28",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "128k",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            str(output),
-        ]
-    )
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    with tempfile.TemporaryDirectory(prefix="music2visual-scenes-") as scene_dir:
+        scene_paths: list[Path] = []
+        for shot in project.timeline.shots:
+            lyrics = " ".join(project.timeline.lyrics[index].text for index in shot.lyric_indices)
+            scene_path = Path(scene_dir) / f"{shot.id}.svg"
+            scene_path.write_text(render_scene_svg(shot, project.bible, lyrics, width, height), encoding="utf-8")
+            scene_paths.append(scene_path)
+        cmd: list[str] = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
+        durations: list[float] = []
+        for shot, scene_path in zip(project.timeline.shots, scene_paths):
+            duration = max(1.0 / render_fps, shot.duration_frames / project.timeline.fps)
+            durations.append(duration)
+            cmd.extend(["-loop", "1", "-framerate", str(render_fps), "-t", f"{duration:.6f}", "-i", str(scene_path)])
+        audio_index = len(project.timeline.shots)
+        audio_path = Path(project.audio_path)
+        if audio_path.exists():
+            cmd.extend(["-i", str(audio_path)])
+        else:
+            cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"])
+        segment_filters: list[str] = []
+        for index, duration in enumerate(durations):
+            segment_filters.append(
+                f"[{index}:v]fps={render_fps},format=yuv420p,trim=duration={duration:.6f},setpts=PTS-STARTPTS[s{index}]"
+            )
+        segments = "".join(f"[s{index}]" for index in range(audio_index))
+        escaped_ass = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+        filter_complex = (
+            ";".join(segment_filters)
+            + f";{segments}concat=n={audio_index}:v=1:a=0[base];"
+            f"[base]subtitles='{escaped_ass}':force_style='FontName=DejaVu Sans,FontSize=28'[vout]"
+        )
+        cmd.extend(
+            [
+                "-filter_complex",
+                filter_complex,
+                "-map",
+                "[vout]",
+                "-map",
+                f"{audio_index}:a:0",
+                "-t",
+                f"{project.timeline.duration:.6f}",
+                "-r",
+                str(render_fps),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-crf",
+                "28",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                "-shortest",
+                "-movflags",
+                "+faststart",
+                str(output),
+            ]
+        )
+        result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if result.returncode != 0:
         raise RuntimeError(f"FFmpeg render failed:\n{result.stderr[-4000:]}")
     return output

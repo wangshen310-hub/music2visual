@@ -39,7 +39,7 @@ def render_scene_svg(shot: Shot, bible: dict, lyric_text: str = "", width: int =
     direction = 1 if shot.melody_arc != "falling" else -1
     motif = html.escape(", ".join(str(item) for item in bible.get("themes", [])[:3]))
     lyric = html.escape(lyric_text[:48] or shot.section)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-label="{lyric}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{lyric}">
 <defs><linearGradient id="g-{shot.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{palette[0]}"/><stop offset="0.55" stop-color="{palette[1]}"/><stop offset="1" stop-color="{palette[2]}"/></linearGradient>
 <filter id="glow-{shot.id}"><feGaussianBlur stdDeviation="14" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect width="{width}" height="{height}" fill="url(#g-{shot.id})"/>

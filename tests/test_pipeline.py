@@ -16,6 +16,7 @@ class PipelineTests(unittest.TestCase):
             project = build_project(str(audio_path), analyze_audio(audio, bpm_hint=120.0, fps=12), "[00:00.00]hello\n[00:04.00]world", "Test", "neon-dream", 12, 7)
             self.assertEqual(project.timeline.validate(), [])
             project_path = save_project(project, Path(directory) / "out")
+            self.assertTrue((Path(directory) / "out" / "shots" / "shot-000.svg").exists())
             reloaded = load_project(project_path)
             self.assertEqual(reloaded.timeline.to_dict(), project.timeline.to_dict())
             self.assertEqual(json.loads(project_path.read_text())["id"], project.id)

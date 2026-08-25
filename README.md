@@ -32,9 +32,10 @@ If FFmpeg is installed, create a small deterministic preview:
 python3 -m music2visual demo --duration 8 --render --output-dir outputs/demo-8s
 ```
 
-The preview is a real MP4 with colored shot cards and burned-in lyric
-subtitles. It is an end-to-end renderer smoke test; diffusion models are
-optional adapters and are deliberately not downloaded by the default command.
+The preview is a real MP4 with deterministic SVG scenes derived from the
+lyrics, style, energy and melody arc, plus burned-in lyric subtitles. It is an
+end-to-end renderer smoke test; diffusion models are optional adapters and are
+deliberately not downloaded by the default command.
 
 ## Analyze your own song
 
