@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Music2Visual</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background:#090a12; color:#f4f5ff; }
+    body { max-width:960px; margin:0 auto; padding:32px; }
+    .hero { padding:28px; border:1px solid #2f355b; border-radius:20px; background:linear-gradient(135deg,#191c3e,#0e1020); }
+    h1 { margin:0 0 8px; font-size:42px; } p { color:#b8bfdf; line-height:1.6; }
+    form { margin-top:24px; display:grid; gap:14px; }
+    label { color:#c9cef0; font-size:14px; }
+    input, textarea, select { width:100%; box-sizing:border-box; margin-top:6px; border:1px solid #343b67; border-radius:10px; color:#f4f5ff; background:#12152a; padding:12px; font:inherit; }
+    textarea { min-height:150px; resize:vertical; }
+    button { justify-self:start; border:0; border-radius:10px; padding:12px 18px; background:#8d77ff; color:white; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:wait; }
+    pre { overflow:auto; padding:16px; border-radius:10px; background:#05060c; color:#b8c4ff; }
+    .note { font-size:13px; color:#929abd; }
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <h1>Music2Visual</h1>
+    <p>把歌词、节拍和旋律编译成一个可编辑的音乐视频时间轴。当前 UI 运行本地分析器并生成分镜 JSON；视频渲染可在本机或腾讯云 GPU 服务器执行。</p>
+    <p class="note">为了安全，浏览器提交的是服务器可读取的本地音频路径，而不是上传到第三方服务。</p>
+  </section>
+  <form id="form">
+    <label>音频路径<input id="audio" required placeholder="/data/song.wav 或 /data/song.mp3" /></label>
+    <label>标题<input id="title" value="Untitled song" /></label>
+    <label>视觉风格<select id="style"><option>cinematic-illustration</option><option>neon-dream</option><option>paper-cut</option><option>minimal-kinetic</option></select></label>
+    <label>歌词（可粘贴 LRC，也可粘贴无时间戳文本）<textarea id="lyrics" placeholder="[00:00.00]第一句歌词&#10;[00:04.00]第二句歌词"></textarea></label>
+    <button id="submit">分析并生成分镜</button>
+  </form>
+  <pre id="result">等待任务…</pre>
+  <script>
+    const form = document.querySelector('#form');
+    const result = document.querySelector('#result');
+    const submit = document.querySelector('#submit');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); submit.disabled = true; result.textContent = '分析中…';
+      try {
+        const response = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+          audio_path: document.querySelector('#audio').value,
+          title: document.querySelector('#title').value,
+          style: document.querySelector('#style').value,
+          lyrics: document.querySelector('#lyrics').value,
+          fps: 24, seed: 2026
+        })});
+        const data = await response.json();
+        result.textContent = JSON.stringify(data, null, 2);
+        if (data.storyboard) result.innerHTML += `\n\n分镜文件：<a href="file://${data.storyboard}">${data.storyboard}</a>`;
+      } catch (error) { result.textContent = String(error); }
+      finally { submit.disabled = false; }
+    });
+  </script>
+</body>
+</html>

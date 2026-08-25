@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+title: "Music2Visual"
+message: "If you use Music2Visual in research or a project, please cite this repository."
+authors:
+  - family-names: "wangshen310-hub"
+version: 0.1.0
+date-released: 2026-08-25
+license: Apache-2.0
+repository-code: "https://github.com/wangshen310-hub/music2visual"

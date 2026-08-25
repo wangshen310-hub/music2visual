@@ -1,0 +1,10 @@
+.git
+.venv
+outputs
+cache
+models
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.mp4

@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.DS_Store
+
+# Generated projects and large media
+outputs/
+cache/
+models/
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.png
+*.jpg
+*.jpeg
+*.safetensors
+*.ckpt
+*.pth
+
+# Keep small fixtures and explicitly tracked examples
+!examples/**/*.lrc
+!examples/**/*.txt
